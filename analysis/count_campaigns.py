@@ -30,7 +30,9 @@ BITS_CANDIDATES = ["amountbits", "amount_bits", "nbits"]
 
 # Columns that only change between repetitions of the same configuration.
 DEFAULT_IGNORE = ["seed", "seed_input"]
-
+STAGE_CANDIDATES = ["stage"]
+SEED_CANDIDATES = ["seed"]
+SEED_INPUT_CANDIDATES = ["seed_input"]
 GROUPS = ["heaan", "heaanNN", "openfhe", "openfheNN"]
 def parse_filters(exprs):
     """Parse --where expressions 'col=v1,v2' or 'col!=v1,v2' into (col, negate, values)."""
@@ -142,7 +144,7 @@ def count_detected(path, det_col, err_col=None, thr=None):
     return c
 
 
-def process_dir(d, args, totals):
+def process_dir(d, args, totals, seeds):
     start_path = os.path.join(d, "campaigns_start.csv")
     end_path = os.path.join(d, "campaigns_end.csv")
     if not os.path.isfile(start_path):
@@ -160,6 +162,10 @@ def process_dir(d, args, totals):
         lib_col = find_col(header, LIB_CANDIDATES, args.lib_col, "library", start_path)
         bits_col = find_col(header, BITS_CANDIDATES, args.bits_col, "amountBits",
                             start_path, required=False)
+        if args.seeds:
+            stage_col = find_col(header, STAGE_CANDIDATES, None, "stage", start_path)
+            seed_col = find_col(header, SEED_CANDIDATES, None, "seed", start_path)
+            sin_col = find_col(header, SEED_INPUT_CANDIDATES, None, "seed_input", start_path)
         cfg_cols = [h for h in header if h != id_col and h.lower() not in ignore]
         # Resolve filter columns against this file's header (case-insensitive).
         filters = [(find_col(header, [], col, "filter", start_path), neg, vals)
@@ -180,6 +186,13 @@ def process_dir(d, args, totals):
             t["campaigns"] += 1
             # Configuration key: dir + every parameter except id and repetition seeds.
             t["configs"].add((d,) + tuple(row[c] for c in cfg_cols))
+            if args.seeds:
+                sd, si = row[seed_col].strip(), row[sin_col].strip()
+                s = seeds[(d, group, row[stage_col].strip())]
+                s["campaigns"] += 1
+                s["seed"].add(sd)
+                s["seed_input"].add(si)
+                s["pairs"].add((sd, si))
             if cid not in end:
                 t["unfinished"] += 1
                 continue
@@ -229,18 +242,24 @@ def main():
                    help="error threshold: split rows into below/above (implies --detected)")
     p.add_argument("--err-col", default="l2_rel",
                    help="error column compared against --err-thr")
+    p.add_argument("--seeds", action="store_true",
+                   help="count distinct seed / seed_input values per directory, group and stage")
     args = p.parse_args()
     args.filters = parse_filters(args.where)
     if args.err_thr is not None:
         args.detected = True
+
+
     totals = defaultdict(lambda: {"campaigns": 0, "configs": set(), "unfinished": 0,
                                   "injections": 0, "bits": 0,
                                   "det_rows": 0, "det_hits": 0,
                                   "det_lo": 0, "det_hi": 0, "und_lo": 0, "und_hi": 0,
                                   "det_campaigns": 0, "det_missing": 0})
-    for d in args.dirs:
-        process_dir(d, args, totals)
 
+    seeds = defaultdict(lambda: {"campaigns": 0, "seed": set(),
+                                 "seed_input": set(), "pairs": set()})
+    for d in args.dirs:
+        process_dir(d, args, totals, seeds)
     print()
     print(f"{'group':<11}{'campaigns':>11}{'configs':>10}{'unfinished':>12}"
           f"{'injections':>15}{'bits flipped':>15}")
@@ -287,7 +306,15 @@ def main():
                 t = totals[g]
                 print(f"{g:<11}{t['det_lo']:>12,}{t['det_hi']:>12,}"
                       f"{t['und_lo']:>13,}{t['und_hi']:>13,}")
-
+    if args.seeds:
+        print()
+        print(f"{'dir':<20}{'group':<11}{'stage':<14}{'campaigns':>11}"
+              f"{'seeds':>8}{'seed_in':>9}{'pairs':>8}")
+        for key in sorted(seeds):
+            d, g, stage = key
+            s = seeds[key]
+            print(f"{d:<20}{g:<11}{stage:<14}{s['campaigns']:>11,}"
+                  f"{len(s['seed']):>8,}{len(s['seed_input']):>9,}{len(s['pairs']):>8,}")
 
 if __name__ == "__main__":
     main()
