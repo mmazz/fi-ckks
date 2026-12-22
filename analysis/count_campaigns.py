@@ -27,6 +27,7 @@ LIB_CANDIDATES = ["library", "lib", "backend", "binary"]
 INJ_CANDIDATES = ["total_bitflips", "injections", "num_injections", "n_injections",
                   "total_injections"]
 BITS_CANDIDATES = ["amountbits", "amount_bits", "nbits"]
+LOGN_CANDIDATES = ["logn", "log_n"]
 
 # Columns that only change between repetitions of the same configuration.
 DEFAULT_IGNORE = ["seed", "seed_input"]
@@ -104,44 +105,76 @@ def read_end(path, args):
     return end
 TRUE_VALUES = {"1", "1.0", "true", "yes", "y", "t"}
 
-def count_detected(path, det_col, err_col=None, thr=None):
-    """Return per-file counts (rows, detected, and detected/undetected split by an
-    error threshold), or None if the file is unusable."""
+
+def fault_class(row, args, half):
+    """Label of the table row an injection belongs to, from its limb and coeff.
+    half is N/2 for this campaign (only used with --split-coeff-half)."""
+    parts = []
+    if args.split_limb0:
+        parts.append("limb 0" if int(row["limb"]) == 0 else "limb >0")
+    if args.split_coeff0 or args.split_coeff_half:
+        j = int(row["coeff"])
+        if args.split_coeff0 and j == 0:
+            parts.append("coeff 0")
+        elif args.split_coeff_half and j == half:
+            parts.append("coeff N/2")
+        elif args.split_coeff0 and args.split_coeff_half:
+            parts.append("coeff other")
+        elif args.split_coeff0:
+            parts.append("coeff >0")
+        else:
+            parts.append("coeff !=N/2")
+    return ", ".join(parts) or "all"
+
+
+def count_detected(path, args, half=None):
+    """Return {fault class: counts} for the rows with bit in [bit_min, bit_max), or None
+    if the file is unusable. Counts are rows, detected, and both split by err_thr."""
     if not os.path.isfile(path):
         return None
-    c = {"rows": 0, "det": 0, "det_lo": 0, "det_hi": 0, "und_lo": 0, "und_hi": 0}
+    out = defaultdict(lambda: defaultdict(int))
     try:
         with gzip.open(path, "rt", newline="") as f:
             reader = csv.DictReader(f)
             fields = reader.fieldnames or []
-            col = find_col(fields, [det_col.lower()], None, "detected", path, required=False)
-            if col is None:
-                print(f"[warn] {path}: no '{det_col}' column, skipped")
+            needed = [args.det_col]
+            if args.err_thr is not None:
+                needed.append(args.err_col)
+            if args.bit_min is not None or args.bit_max is not None:
+                needed.append("bit")
+            if args.split_coeff0 or args.split_coeff_half:
+                needed.append("coeff")
+            if args.split_limb0:
+                needed.append("limb")
+            missing = [c for c in needed if c not in fields]
+            if missing:
+                print(f"[warn] {path}: missing columns {missing}, skipped")
                 return None
-            ecol = None
-            if thr is not None:
-                ecol = find_col(fields, [err_col.lower()], None, "error", path, required=False)
-                if ecol is None:
-                    print(f"[warn] {path}: no '{err_col}' column, skipped")
-                    return None
             for row in reader:
+                if args.bit_min is not None and int(row["bit"]) < args.bit_min:
+                    continue
+                if args.bit_max is not None and int(row["bit"]) >= args.bit_max:
+                    continue
+                c = out[fault_class(row, args, half)]
                 c["rows"] += 1
-                is_det = row[col].strip().lower() in TRUE_VALUES
+                is_det = row[args.det_col].strip().lower() in TRUE_VALUES
                 if is_det:
                     c["det"] += 1
-                if ecol is None:
+                if args.err_thr is None:
                     continue
                 try:
-                    err = float(row[ecol])
+                    err = float(row[args.err_col])
                 except (ValueError, TypeError):
                     err = math.nan
                 # NaN/inf count as above the threshold (the output is broken anyway).
-                hi = math.isnan(err) or err >= thr
+                hi = math.isnan(err) or err >= args.err_thr
                 c[("det_" if is_det else "und_") + ("hi" if hi else "lo")] += 1
     except (OSError, EOFError) as e:
         print(f"[warn] {path}: unreadable ({e}), skipped")
         return None
-    return c
+    return out
+
+
 
 
 def process_dir(d, args, totals, seeds):
@@ -162,6 +195,13 @@ def process_dir(d, args, totals, seeds):
         lib_col = find_col(header, LIB_CANDIDATES, args.lib_col, "library", start_path)
         bits_col = find_col(header, BITS_CANDIDATES, args.bits_col, "amountBits",
                             start_path, required=False)
+        logn_col = None
+        if args.split_coeff_half and args.log_n is None:
+            logn_col = find_col(header, LOGN_CANDIDATES, None, "logN", start_path,
+                                required=False)
+            if logn_col is None:
+                sys.exit(f"[error] {start_path}: no logN column (tried {LOGN_CANDIDATES}). "
+                         f"Pass --log-n.")
         if args.seeds:
             stage_col = find_col(header, STAGE_CANDIDATES, None, "stage", start_path)
             seed_col = find_col(header, SEED_CANDIDATES, None, "seed", start_path)
@@ -208,16 +248,19 @@ def process_dir(d, args, totals, seeds):
             if args.detected:
                 # Per-campaign data file: <dir>/data/<6-digit id>.csv.gz
                 data_path = os.path.join(d, "data", f"campaign_{cid.zfill(6)}.csv.gz")
-                res = count_detected(data_path, args.det_col, args.err_col, args.err_thr)
+                half = None
+                if args.split_coeff_half:
+                    logn = args.log_n if logn_col is None else int(float(row[logn_col]))
+                    half = 1 << (logn - 1)
+                res = count_detected(data_path, args, half)
                 if res is None:
                     t["det_missing"] += 1
                 else:
-                    t["det_rows"] += res["rows"]
-                    t["det_hits"] += res["det"]
-                    if res["det"] > 0:
-                        t["det_campaigns"] += 1
-                    for k in ("det_lo", "det_hi", "und_lo", "und_hi"):
-                        t[k] += res[k]
+                    for cls, c in res.items():
+                        for key, val in c.items():
+                            t["det"][cls][key] += val
+                        if c["det"] > 0:
+                            t["det"][cls]["campaigns"] += 1
 
     print(f"[info] {d}: read ({filtered_out:,} campaigns filtered out by --where)")
 
@@ -242,19 +285,31 @@ def main():
                    help="error threshold: split rows into below/above (implies --detected)")
     p.add_argument("--err-col", default="l2_rel",
                    help="error column compared against --err-thr")
+    p.add_argument("--bit-min", type=int, default=None,
+                   help="only count injections with bit >= this (implies --detected)")
+    p.add_argument("--bit-max", type=int, default=None,
+                   help="only count injections with bit < this (implies --detected)")
+    p.add_argument("--split-coeff0", action="store_true",
+                   help="separate coefficient 0 from the rest (implies --detected)")
+    p.add_argument("--split-coeff-half", action="store_true",
+                   help="separate coefficient N/2 from the rest (implies --detected)")
+    p.add_argument("--log-n", type=int, default=None,
+                   help="log2 of the ring dimension N, if campaigns_start.csv has no logN column")
+    p.add_argument("--split-limb0", action="store_true",
+                   help="separate limb 0 from the rest (implies --detected)")
     p.add_argument("--seeds", action="store_true",
                    help="count distinct seed / seed_input values per directory, group and stage")
     args = p.parse_args()
     args.filters = parse_filters(args.where)
-    if args.err_thr is not None:
+
+    if (args.err_thr is not None or args.bit_min is not None or args.bit_max is not None
+            or args.split_coeff0 or args.split_coeff_half or args.split_limb0):
         args.detected = True
-
-
     totals = defaultdict(lambda: {"campaigns": 0, "configs": set(), "unfinished": 0,
                                   "injections": 0, "bits": 0,
-                                  "det_rows": 0, "det_hits": 0,
-                                  "det_lo": 0, "det_hi": 0, "und_lo": 0, "und_hi": 0,
-                                  "det_campaigns": 0, "det_missing": 0})
+                                  "det": defaultdict(lambda: defaultdict(int)),
+                                  "det_missing": 0})
+
 
     seeds = defaultdict(lambda: {"campaigns": 0, "seed": set(),
                                  "seed_input": set(), "pairs": set()})
@@ -289,23 +344,27 @@ def main():
           f"{grand['configs']:,} configurations, {grand['injections']:,} injections, "
           f"{grand['bits']:,} bits flipped")
     if args.detected:
-        print()
-        print(f"{'group':<11}{'rows':>12}{'detected':>12}{'det %':>8}"
-              f"{'campaigns w/ det':>18}{'no data file':>14}")
+        lo = "min" if args.bit_min is None else args.bit_min
+        hi = "max" if args.bit_max is None else args.bit_max
+        print(f"\nbits in [{lo}, {hi})")
+        print(f"{'group':<11}{'fault':<24}{'rows':>12}{'detected':>12}{'det %':>8}"
+              f"{'campaigns w/ det':>18}")
         for g in GROUPS:
-            t = totals[g]
-            pct = 100 * t["det_hits"] / t["det_rows"] if t["det_rows"] else 0.0
-            print(f"{g:<11}{t['det_rows']:>12,}{t['det_hits']:>12,}{pct:>7.1f}%"
-                  f"{t['det_campaigns']:>18,}{t['det_missing']:>14,}")
+            for cls, c in sorted(totals[g]["det"].items()):
+                print(f"{g:<11}{cls:<24}{c['rows']:>12,}{c['det']:>12,}"
+                      f"{100 * c['det'] / c['rows']:>7.1f}%{c['campaigns']:>18,}")
+        for g in GROUPS:
+            if totals[g]["det_missing"]:
+                print(f"[warn] {g}: {totals[g]['det_missing']:,} campaigns without data file")
         if args.err_thr is not None:
             print(f"\n{args.err_col} threshold = {args.err_thr:g}  "
                   f"(below: < thr, above: >= thr or NaN)")
-            print(f"{'group':<11}{'det below':>12}{'det above':>12}"
+            print(f"{'group':<11}{'fault':<24}{'det below':>12}{'det above':>12}"
                   f"{'undet below':>13}{'undet above':>13}")
             for g in GROUPS:
-                t = totals[g]
-                print(f"{g:<11}{t['det_lo']:>12,}{t['det_hi']:>12,}"
-                      f"{t['und_lo']:>13,}{t['und_hi']:>13,}")
+                for cls, c in sorted(totals[g]["det"].items()):
+                    print(f"{g:<11}{cls:<24}{c['det_lo']:>12,}{c['det_hi']:>12,}"
+                          f"{c['und_lo']:>13,}{c['und_hi']:>13,}")
     if args.seeds:
         print()
         print(f"{'dir':<20}{'group':<11}{'stage':<14}{'campaigns':>11}"
