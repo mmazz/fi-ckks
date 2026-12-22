@@ -42,12 +42,16 @@ import pandas as pd
 
 sys.path.append(str(Path(__file__).resolve().parent))
 import nn_sdc_curve as nsc                                             # noqa: E402
-import thesis_numbers as tn                                            # noqa: E402
+from bit_curve import level_logq                                       # noqa: E402
 from utils.results import load_campaigns, load_data, select, parse_value  # noqa: E402
 
 NN_CLIENT = set(nsc.CLIENT_STAGES)
 BOOT_STAGES = {"boot", "boot_eval"}
-
+# HEAAN key switching: its values live mod Q_l * P, with log P = logQ.
+KS_STEPS = {"mul": range(10, 16), "mul_non_transient": range(10, 16),
+            "rot": range(2, 8), "rot_non_transient": range(2, 8)}
+# Steps after the shift of a rescale: one logDelta less than before it.
+AFTER_SHIFT = {"rescale": (2, 3)}
 
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__,
@@ -90,8 +94,14 @@ def module_width(e, override):
         return None, "inside the boot: the module of each step is not logged"
     if stage == "encode":
         return 2 * int(e["logQ"]), "log Q_l + log P (HEAAN encode)"
-    width, capped = tn.module_width(e)
-    return width, "thesis_numbers.module_width" + (", capped at bitsPerCoeff" if capped else "")
+    width, step, cap = level_logq(e), int(e["op_step"]), int(e["bitsPerCoeff"])
+    if step in AFTER_SHIFT.get(stage, ()):
+        width -= int(e["logDelta"])
+    if step in KS_STEPS.get(stage, ()):
+        width += int(e["logQ"])
+    if width > cap:
+        return cap, "module at the step, capped at bitsPerCoeff"
+    return width, "module at the step"
 
 
 def default_metric(e):

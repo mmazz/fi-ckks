@@ -64,12 +64,11 @@ from utils.results import (load_campaigns, load_data, select, require_single_con
 
 CLIENT_STAGES = ["encode", "encrypt_c0", "encrypt_c1", "decrypt_c0", "decrypt_c1", "decode"]
 
-# Panel titles: number of the injection point in the client diagram of the thesis
-# (Fig. NN_diag, the one of the DSN paper: 1, 3, 4, 7, 8, 9) + register.
-STAGE_LABEL = {"encode": "1: plaintext (encode)", "encrypt_c0": "3: $c_0$ (encrypt)",
-               "encrypt_c1": "4: $c_1$ (encrypt)", "decrypt_c0": "7: $c_0$ (before decrypt)",
-               "decrypt_c1": "8: $c_1$ (before decrypt)", "decode": "9: plaintext (decode)"}
 
+# Panel titles: number of the injection point in Fig. NN_diag of the thesis (1 to 6) + register.
+STAGE_LABEL = {"encode": "1: plaintext (encode)", "encrypt_c0": "2: $c_0$ (encrypt)",
+               "encrypt_c1": "3: $c_1$ (encrypt)", "decrypt_c0": "4: $c_0$ (before decrypt)",
+               "decrypt_c1": "5: $c_1$ (before decrypt)", "decode": "6: plaintext (decode)"}
 def comma(v, digits=2):
     """Decimal comma, as in the text of the thesis: 0.37 -> '0,37'."""
     return f"{v:.{digits}f}".replace(".", ",")
