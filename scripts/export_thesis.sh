@@ -58,6 +58,14 @@ if [ -n "$TAG" ]; then
             python3 "$ROOT/analysis/collapse.py" "$raw" --out "$out" $force
             echo "$CODE_HASH" > "$out/COLLAPSE_CODE"
         done
+        # Coefficient 0 of the NN logit. Published raw, not collapsed: nn_coeff0.py needs one
+        # row per injection (misclassified AND undetected cannot be recovered from the means).
+        # The numbers in the thesis come from the repeated run.
+        COEFF0="$ROOT/results_NN_coeff0"
+        [ -s "$COEFF0/campaigns_end.csv" ] || { echo "missing $COEFF0" >&2; exit 1; }
+        mkdir -p "$STAGE/data/nn_coeff0"
+        rsync -a --delete --delete-excluded --include='/campaigns_*.csv' --include='/data/' \
+            --include='/data/*.csv.gz' --exclude='*' "$COEFF0/" "$STAGE/data/nn_coeff0/"
         git -C "$ROOT" rev-parse HEAD > "$STAGE/data/VERSION"
 
         TARBALL="$STAGE/thesis-data.tar.gz"
