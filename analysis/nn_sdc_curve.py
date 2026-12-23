@@ -64,7 +64,6 @@ from utils.results import (load_campaigns, load_data, select, require_single_con
 
 CLIENT_STAGES = ["encode", "encrypt_c0", "encrypt_c1", "decrypt_c0", "decrypt_c1", "decode"]
 
-
 # Panel titles: number of the injection point in Fig. NN_diag of the thesis (1 to 6) + register.
 STAGE_LABEL = {"encode": "1: plaintext (encode)", "encrypt_c0": "2: $c_0$ (encrypt)",
                "encrypt_c1": "3: $c_1$ (encrypt)", "decrypt_c0": "4: $c_0$ (before decrypt)",
