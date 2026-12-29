@@ -37,7 +37,7 @@ struct HEAANContext : BackendContext {
     )
         : cc(logN, logQ)
         , sk(logN, h)
-        , scheme(sk, cc)   // ← ahora sí
+        , scheme(sk, cc)   
         , seed(NTL::ZZ(seed_))
     {}
 
@@ -204,8 +204,7 @@ IterationResult run_iteration(
     }
 
     if (has_op(args.ops, OpType::PMul)){
-        // Context::encode devuelve ZZX. Asignarlo a un Plaintext compilaba (el ctor no es
-        // explicit) y dejaba logp=0/logq=0 en silencio; guardamos el ZZX y listo.
+                // Context::encode returns the bare polynomial, without logp / logq.
         if(args.isComplex){
             pmul_poly =  ctx.cc.encode(baseInputComplex, baseSize, args.logDelta);
         } else {

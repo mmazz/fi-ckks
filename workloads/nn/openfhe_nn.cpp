@@ -45,10 +45,8 @@ struct NNOpenfheContext : BackendContext {
 };
 // Operand ids, so W1[0] and b1[0] do not collide in the cache.
 enum : uint64_t { kW1 = 0, kB1 = 1u << 20, kW2 = 2u << 20, kB2 = 3u << 20 };
+// Encodes `v` at `level` (cached): the level of the ciphertext it multiplies.
 
-// Encodes `v` at `level` (cached). openfhe.cpp already did this with
-// MakeCKKSPackedPlaintext(vec, 1, c->GetLevel()); the network was encoding everything
-// at level 0 and relying on FLEXIBLEAUTO to fix the scaling factor behind our back.
 Plaintext& operand(NNOpenfheContext& ctx, uint64_t id, const std::vector<double>& v, uint32_t level)
 {
     const uint64_t key = (uint64_t(level) << 32) | id;

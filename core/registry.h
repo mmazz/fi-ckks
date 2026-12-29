@@ -39,7 +39,7 @@ public:
     // probe, so an invalid config never leaves a row behind.
     static bool is_already_done(const CampaignArgs& args);
 
-    static std::string makeCampaignKey(const CampaignArgs& args);   // antes no era static
+    static std::string makeCampaignKey(const CampaignArgs& args);   
 private:
     static constexpr uint32_t kInvalidId = std::numeric_limits<uint32_t>::max();
 

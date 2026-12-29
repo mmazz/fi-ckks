@@ -46,8 +46,7 @@ void inject(DCRTPoly& p, bool withNTT, Injector& inj)
     p.SetFormat(withNTT ? Format::EVALUATION : Format::COEFFICIENT);
     auto& towers = p.GetAllElements();
     if (inj.probing()) {
-        // El MINIMO: es el primer bit a partir del cual ALGUN limb se sale del modulo.
-        // Con el maximo, un limb de 41 bits al lado de uno de 60 pasaba desapercibido.
+        // Narrowest limb: the first bit from which some limb leaves its modulus.
         uint32_t qbits = towers.empty() ? 0 : ~uint32_t(0);
         for (const auto& t : towers) qbits = std::min<uint32_t>(qbits, t.GetModulus().GetMSB());
         inj.record_probe(uint32_t(towers.size()), qbits);

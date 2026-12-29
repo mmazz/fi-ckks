@@ -1,25 +1,12 @@
 """
-MLP 784 -> 64 -> 10 con activación polinómica (aprox. de tanh), pensado para
-inferencia homomórfica CKKS.
+Trains the MNIST network of the NN workload: MLP 784 -> 64 -> 10 with the polynomial
+activation p(z) = 0.98 z - 0.23 z^3 (approximation of tanh).
 
-La activación NO se toca: sigue siendo  p(z) = 0.98*z - 0.23*z^3
-
-Mejoras respecto de la versión original:
-  1. Carga de CSV ~50x más rápida (pandas + caché .npy) en vez de np.loadtxt.
-  2. Semilla fija -> resultados reproducibles.
-  3. BatchNorm antes de la activación, que al exportar se PLIEGA dentro de
-     W1/b1. Los 4 CSV exportados quedan con las mismas formas de siempre
-     (64x784, 64, 10x64, 10) y tu pipeline CKKS no cambia una línea.
-  4. Penalización de rango sobre la pre-activación: el polinomio deja de ser
-     monótono en |z| > 1.19 y CAMBIA DE SIGNO en |z| > 2.06. Fuera de ahí la
-     red se rompe y el ruido de CKKS se dispara. La penalización mantiene z
-     dentro de la zona segura sin tocar el polinomio.
-  5. Split de validación (10%): la mejor época se elige por macro F1 de
-     validación, no mirando el test.
-  6. Accuracy y macro F1 de train y test impresos por época y al final.
-  7. Verificación numérica: se recargan los CSV exportados y se hace el
-     forward en numpy puro, comparando contra PyTorch. Si el folding o la
-     precisión del CSV estuvieran mal, salta acá y no en el circuito CKKS.
+BatchNorm goes before the activation and is folded into W1/b1 when exporting, so the
+encrypted network only has W1, b1, W2 and b2. p(z) stops being monotonic at |z| > 1.19 and
+changes sign at |z| > 2.06: a penalty keeps z inside that range during training. The best
+epoch is chosen by macro F1 on a 10% validation split. The exported CSVs are reloaded and
+compared with PyTorch.
 """
 
 import copy
@@ -124,7 +111,7 @@ class HomomorphicMLP(nn.Module):
 
     def forward(self, x, return_z: bool = False):
         z = self.bn(self.fc1(x))            # pre-activación
-        h = 0.98 * z - 0.23 * z ** 3        # ACTIVACIÓN polinómica  <- intacta
+        h = 0.98 * z - 0.23 * z ** 3       # p(z)
         out = self.fc2(h)
         return (out, z) if return_z else out
 
@@ -253,7 +240,7 @@ print(" If the percentage at the sign-change point is not ~0, increase LAMBDA_RA
 
 # ----------- Plegar BatchNorm dentro de W1/b1 y exportar CSVs ------------
 def fold_bn(model):
-    """BN(W1 x + b1) = W1' x + b1', así el export queda igual que siempre."""
+    """BN(W1 x + b1) = W1' x + b1'."""
     W1 = model.fc1.weight.detach().cpu().double().numpy()
     b1 = model.fc1.bias.detach().cpu().double().numpy()
     if isinstance(model.bn, nn.BatchNorm1d):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Results chapter 1: faults on the CLIENT side (fi_heaan / fi_openfhe).
+"""Results chapter 4: faults on the CLIENT side (fi_heaan / fi_openfhe).
 
 Stages: encode, encrypt_c0, encrypt_c1, decrypt_c0, decrypt_c1, decode.
 

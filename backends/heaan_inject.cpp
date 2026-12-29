@@ -40,11 +40,9 @@ void fi_flip(NTL::ZZX& poly, uint32_t coeff, uint32_t bit, uint32_t width, long 
 
     const long need = std::max<long>(long(coeff) + 1, N);   // igual que default_flip: estirar, NUNCA normalize
     if (poly.rep.length() < need) poly.SetLength(need);
-    // Es el restore solo si hay un flip pendiente, es el MISMO poly y el coeficiente
-    // tiene EXACTAMENTE el valor que dejo ese flip. Con "!= g_original" alcanzaba que
-    // el puntero coincidiera, y &poly puede ser una direccion reusada por otro ZZX
-    // (en heaan_nn.cpp los flips van a copias locales que mueren enseguida): ahi una
-    // segunda inyeccion se contaba como restore y finish() no se enteraba.
+    // Restore = same polynomial and the coefficient still has the flipped value. The
+    // address alone is not enough, another ZZX can reuse it.
+
     const bool is_restore = g_pending && (g_last_poly == &poly) &&
                             (NTL::coeff(poly, coeff) == g_flipped);
     const NTL::ZZX before = poly;

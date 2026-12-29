@@ -1,9 +1,6 @@
 #pragma once
-// Injection point, as an enum. It used to be a std::string compared by value all over
-// the backends, so a typo in `inj.here("mul_inisde")` silently never matched and the
-// campaign only failed later, at probe time. Now it does not compile.
-//
-// Adding a stage: one entry in the enum and one row in kStageNames. If the old
+// Injection points. To add one: an entry in the enum and a row in kStageNames.
+
 #include <cstdint>
 #include <stdexcept>
 #include <string>

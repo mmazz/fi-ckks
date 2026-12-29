@@ -38,7 +38,7 @@ GREEN, YELLOW, ORANGE, RED, NOCOLOR = "#008000", "#FFFF00", "#FFA500", "#FF0000"
 SEVERE_CMAP = mcolors.LinearSegmentedColormap.from_list("severe", [RED, "black"])
 
 FONT = 20
-MARKER_OVERLAP = 0.6  # diametro = 115 % de la mayor separacion entre centros
+MARKER_OVERLAP = 0.6  # marker diameter / larger cell side
 IMG_DIR = Path(__file__).resolve().parent / "img" 
 
 # ------------------------------------------------------------------ #
@@ -128,8 +128,7 @@ def plot_register_map(ax, cells, cfg, vmax, masked):
     x = cells["limb"].to_numpy() * N + cells["coeff"].to_numpy()
     y = cells["bit"].to_numpy()
     c = mrep_colors(cells["mrep"].to_numpy(), vmax, masked)
-    # Diametro ligeramente mayor que la separacion en AMBOS ejes.
-    # Usar min dejaba huecos cuando las celdas no eran cuadradas.
+    # Marker size from the larger cell side, so there are no gaps.
     fig = ax.figure
     bbox = ax.get_window_extent().transformed(fig.dpi_scale_trans.inverted())
     cell_pt = max(bbox.width * 72 / n_x, bbox.height * 72 / n_bits)

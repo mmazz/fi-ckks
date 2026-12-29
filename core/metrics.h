@@ -33,7 +33,7 @@ struct SlotErrorStats {
     }
 };
 struct CKKSAccuracyMetrics {
-    double l2_abs_error;     // ||y - g||₂ / ||g||₂
+    double l2_abs_error;     // ||y - g||₂ 
     double l2_rel_error;     // ||y - g||₂ / ||g||₂
     double linf_rel_error;   // max_i |y_i - g_i| / |g_i|   (g_i != 0)
     double linf_abs_error;   // max_i |y_i - g_i|

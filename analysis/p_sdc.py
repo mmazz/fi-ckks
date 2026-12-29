@@ -19,7 +19,7 @@ W, the width of the module at the injection point:
                     residue destroys the output, so the width does not change P
   HEAAN encode      log Q_l + log P = 2 logQ
   HEAAN NN client   nn_sdc_curve.register_width (logits: logQ - 5 logDelta)
-  HEAAN otherwise   thesis_numbers.module_width: log Q_l of the level, minus logDelta after
+  HEAAN otherwise   module_width: log Q_l of the level, minus logDelta after
                     the shift of a rescale, plus log P in the key-switching steps
   NN internal stages and steps inside the boot do not carry W in their config: pass --width.
 

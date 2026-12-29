@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Coefficient 0 of c0 in coefficient form: detections with the flipped bit inside and outside
-the modulus of its limb. Reads the output of detector_dump.py. Put it in analysis/.
+the modulus of its limb. Reads the output of detector_dump.py.
 
 detector_threshold.py keeps bits [0, logQ) for every limb, but with RNS only limb 0 has
 logQ bits. The other limbs have logDelta bits.

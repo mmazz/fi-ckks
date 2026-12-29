@@ -123,7 +123,7 @@ def select_campaigns(args):
         sys.exit(f"No finished campaigns match --where {args.where} --query {args.query!r}")
     return camps
 
-# E_L2 class thresholds of Ch. 4, in E_L2 units (not in %)
+# E_L2 class thresholds of Ch. 2, in E_L2 units (not in %)
 L2_VISIBLE = 1e-2
 L2_DESTROYED = 1.0
 

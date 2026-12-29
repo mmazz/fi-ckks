@@ -69,7 +69,7 @@ MNIST_FIRST = [7, 2, 1, 0, 4, 1, 4, 9, 5, 9]
 # Possible names of the per-injection flag "some logit moved beyond 0.1%".
 CORRUPT_CANDIDATES = ["logit_corrupted", "corrupted", "logit_changed", "logits_changed",
                       "logit_moved"]
-# Fixed order: coefficient 0 is always the first color. Validated (light surface).
+# Coefficient 0 is always the first color.
 COLORS = {"coeff 0": "#AA3377", "coeff 0, logit > 0": "#AA3377",
           "coeff 0, logit < 0": "#EE7733", "coeff 0, limb 0": "#AA3377",
           "coeff 0, limb 1": "#EE7733", "coeff 0, limb 2": "#CCBB44",

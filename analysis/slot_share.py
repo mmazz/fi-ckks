@@ -40,7 +40,7 @@ from utils.results import load_data                        # noqa: E402
 
 FONT = 16
 # First visible bit: the E_L2 curve (median over the repetitions, then over the aligned
-# coefficients) above this. Same definition as thesis_numbers.py and the thesis text.
+# coefficients) above this. Same definition as the thesis text.
 TAU = 1e-2
 
 def parse_args():

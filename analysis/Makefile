@@ -1,11 +1,11 @@
 # Figures of the thesis results chapters, one target per figure, numbered in the order the
 # figures appear in the text:
 #
-#   teo  Chapter 5, master curve of the one-bit law
-#   c1_  Chapter 6, single-bit faults in the client objects, RNS and NTT
-#   mb_  Chapter 6, multi-bit faults (bursts)
-#   c2_  Chapter 7, faults inside the homomorphic operations
-#   nn_  Chapter 8, the encrypted neural network
+#   teo  Chapter 3, master curve of the one-bit law
+#   c1_  Chapter 4, single-bit faults in the client objects, RNS and NTT
+#   mb_  Chapter 4, multi-bit faults (bursts), pero ya no va.
+#   c2_  Chapter 5, faults inside the homomorphic operations
+#   nn_  Chapter 6, the encrypted neural network
 #   ev_  claims of the text backed by data but not plotted in the thesis
 #
 # The parameters of each block are the ones of the campaign groups in scripts/*Campaigns.py.
@@ -56,7 +56,7 @@ endef
 # ======================================================================================
 # Configurations, one per campaign group (scripts/*Campaigns.py)
 # ======================================================================================
-# Chapter 6
+# Chapter 4
 BASE       = library=heaan logN=6 logSlots=5 logQ=60 logDelta=40 logMin=0 logMax=0
 CLIENT_MUL = library=heaan logN=6 logSlots=3 logQ=150 logDelta=30 bitsPerCoeff=170  logMin=0  logMax=0
 OFHE       = library=openfhe logN=6 logQ=60 logDelta=30 bitsPerCoeff=64  logMin=0  logMax=0
@@ -64,7 +64,7 @@ BOOTP      = library=heaan logN=6 logSlots=3 logQ=840 logDelta=40 bitsPerCoeff=8
 # logSlots of the OpenFHE RNS and NTT figures (3 or 5)
 SL        ?= 3
 
-# Chapter 7
+# Chapter 5
 SERVER = library=heaan logN=6 logSlots=3 logQ=60 logDelta=30  logMin=0  logMax=0
 DEPTH  = library=heaan logN=6 logSlots=3 logQ=160 logDelta=30 bitsPerCoeff=324  logMin=0  logMax=0
 RESC   = library=heaan logN=6 logSlots=3 logQ=100 logDelta=30 bitsPerCoeff=110  logMin=0  logMax=0
@@ -125,7 +125,7 @@ stats:
 	python3 slot_stats.py $(RES2) --by stage op_step
 
 # ======================================================================================
-# Chapter 5, analytical model: master curve of the one-bit law, every configuration where
+# Chapter 3, analytical model: master curve of the one-bit law, every configuration where
 # the fault reaches the output added (client and server releases). It also prints the fit.
 # ======================================================================================
 _teo:
@@ -133,7 +133,7 @@ _teo:
 	python3 master_curve.py --client $(RES1) --server $(RES2) --plot img/teo_ley_maestra.pdf
 
 # ======================================================================================
-# Chapter 6, single-bit faults (c1_): the objects that enter or leave the pipeline.
+# Chapter 4, single-bit faults (c1_): the objects that enter or leave the pipeline.
 # ======================================================================================
 CH1 = c1_fig01 c1_fig02 c1_fig03 c1_fig04 c1_fig05 c1_fig06 c1_fig07 c1_fig08 c1_fig09 \
       c1_fig10 c1_fig11 c1_fig12 c1_fig13 c1_fig14 c1_fig15 c1_fig16 c1_fig17 c1_fig18 ev_c1_fig17\
@@ -306,7 +306,7 @@ _c1_fig20_rns_ntt_boot_limbs:
 	    --ylabel '$$E_{L_2}$$ (symlog)'
 
 # ======================================================================================
-# Chapter 6, multi-bit faults (mb_, burst_* groups). A burst of k = amountBits bits from
+# Chapter x: ya no va, multi-bit faults (mb_, burst_* groups). A burst of k = amountBits bits from
 # bit b should act as a single flip of its top bit b + k - 1: with --xnorm top_bit every
 # k lands on the k = 1 curve.
 # ======================================================================================
@@ -332,7 +332,7 @@ _mb_fig02_boot_cut:
 	    --vary amountBits --xlim 200 225 --boot_cutoff --lines --split gap $(KLABELS) $(YL)
 
 # ======================================================================================
-# Chapter 7, server side (c2_). Each operation: heatmap op_step x bit with one row per
+# Chapter 5, server side (c2_). Each operation: heatmap op_step x bit with one row per
 # pattern, then the E_L2 curves of one step per pattern.
 # ======================================================================================
 CH2 = c2_fig01 c2_fig02 c2_fig03 c2_fig04 c2_fig05 c2_fig06 c2_fig07 c1_fig21_2boots_rns_ntt_limbs
@@ -771,8 +771,6 @@ REGCMP = python3 register_map_compare.py --results $(RES) $(SHOW)
 # drawing its first step.
 BOOT_REPR        = 0 1 6 7
 BOOT_LABELS      = "0, 2, 4" "1, 3, 5" "6" "7"
-BOOT_EVAL_REPR   = ...
-BOOT_EVAL_LABELS = ...
 
 _ev_isca_c2_fig07_map:
 	$(REGCMP) --title ev_isca_c2_fig07_boot_map      --where $(OP_boot)      --vary op_step --collapse 3 --fill_bits
@@ -848,7 +846,7 @@ explore_all:
 # ======================================================================================
 .PHONY: nn_client_ofhe nn_client_ofhe_stack rns_enc mul_panels client_panels taco taco_boot_map taco_pmul_map
 
-# OpenFHE network (openfhe_* groups of scripts/NNCampaigns.py, not run yet).
+# OpenFHE network (openfhe_* groups of scripts/NNCampaigns.py).
 nn_client_ofhe:       ; $(NN) --title nn_client_openfhe       --where library=openfheNN
 nn_client_ofhe_stack: ; $(NN) --title nn_client_openfhe_stack --where library=openfheNN --mode stack
 

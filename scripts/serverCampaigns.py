@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Results chapter 2: faults on the SERVER side, inside the operations (fi_heaan).
+"""Results chapter 5: faults on the SERVER side, inside the operations (fi_heaan).
 
     python3 scripts/serverCampaigns.py                        # list the groups
     python3 scripts/serverCampaigns.py op_mul --dry-run       # print the commands
@@ -10,10 +10,9 @@
 ciphertexts, before the operation touches them). --op_depth picks WHICH occurrence of
 that operation is hit when the pipeline has several (0 = the first one).
 
-Fault model: the * stages do not restore the flipped register inside the
-operation (a corrupted register that is read again later in the same op). The plain
-"mul"/"rot" stages restore it right after the first read. All the groups here use the
-* variants.
+Fault model: "pmul", "mul" and "rot" restore the flipped register after the first read. The
+*_non_transient stages leave it flipped until the end of the operation (*_nonTransient
+groups).
 
 Old flags -> pipeline:  doAdd 2 -> "add x2", doMul 3 -> "mul x3", doRot 2 -> "rot 2",
 doBoot 1 -> "boot" (at the end), exhaustiveSingleBitFlip -> isExhaustive=1,
@@ -49,8 +48,7 @@ BOOT_EVAL_STEPS = 16       # boot_eval (evalExpAndEqualBitFlip)
 PMUL_STEPS_NONTRANSIENT = [1]
 MUL_STEPS_NONTRANSIENT = [0, 1, 2, 3, 10, 12, 19]
 ROT_STEPS_NONTRANSIENT = [2]
-# One representative op_step per pattern of mul. FIRST GUESS from reading
-# multBitFlipNonTransient; replace it with one step per band of the op_mul heatmap:
+# One representative op_step per pattern of mul:
 #   0, 1   input ciphertext (ax, bx)
 #   4      (a1+b1): only the cross term d1
 #   8      b1 in b1*b2: goes straight to the output c0
@@ -72,7 +70,7 @@ def keyswitch_bits(logQ):
     return 2 * logQ + 4
 
 
-# Server operations, exhaustive. logSlots=3 (gap = 4) as in chapter 1.
+# Server operations, exhaustive. logSlots=3 (gap = 4) as in chapter 4.
 SERVER = dict(binary="fi_heaan", results_dir=RESULTS, isExhaustive=1,
               logN=6, logSlots=3, logQ=60, logDelta=30, bitsPerCoeff=64)
 SERVER_OPENFHE = dict(binary="fi_openfhe", results_dir=RESULTS, isExhaustive=1,

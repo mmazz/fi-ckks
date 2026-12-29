@@ -3,9 +3,8 @@
 Each enum is one figure. Every member is one panel:
     value = (panel number, stage, op_step)
 
-The panel number is the one drawn in the red circle under the panel, i.e. the number of
-that register in your datapath diagram. It only has to be unique inside its enum.
-
+The panel number is the one drawn in the red circle under the panel, i.e. the number of that register in the datapath diagram.
+It only has to be unique inside its enum.
 To add a figure: write a new enum and register it in DIAGRAMS.
 """
 from enum import Enum
@@ -32,8 +31,7 @@ class MulSite(Enum):
 
     op_step is the flipIfStep() index in the fork. The member name says which register
     is flipped and right before which operation.
-    PLACEHOLDER NUMBERING: number = op_step + 1. Replace it with the numbers of your
-    datapath figure.
+    Panel number = op_step + 1.
     """
     C1_AX_IN       = (1,  MUL, 0)    # c1.ax  before a1 + b1
     C1_BX_IN       = (2,  MUL, 1)    # c1.bx  before a1 + b1

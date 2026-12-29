@@ -14,10 +14,15 @@ run is reproducible:
 - HEAAN ([HEAAN-PRNG-Control](https://github.com/mmazz/HEAAN-PRNG-Control)): non-RNS
   CKKS, one big integer per coefficient, so there is only one limb.
 - OpenFHE ([openfhe-PRNG-Control](https://github.com/mmazz/openfhe-PRNG-Control)): RNS +
-  NTT. A fault hits one limb, in coefficient or NTT form. The fork also has an SDC
+    NTT. A fault hits one limb, in coefficient or NTT form. OpenFHE estimates the
+  approximation error when it decodes and aborts if it is too large. Here that check does
+  not abort, and its result is logged as a fault detector.
   detector, whose output is logged.
 
-This is research code for my PhD.
+This is research code for my PhD. Over the years it went through several iterations in
+different repositories. Once I was comfortable with the code, I moved it to this new
+repository and left the old history behind. I have used it for my PhD thesis and also for
+other research projects.
 
 ## Build
 
@@ -200,9 +205,8 @@ results_dir/
 ```
 
 `campaigns_end.csv` has the number of injections, how many the OpenFHE detector flagged,
-the duration, the p95/p99 of `l2_rel`, and what the probe measured at the injection
-point: the register width in bits (`reg_bits`) and the number of limbs (`limbs`). Dirs
-created before those two columns existed keep their old header, and new rows follow it.
+the duration and the p95/p99 of `l2_rel`.
+
 
 Each row of `data/` has the fault position (`limb, coeff, bit`), the error (`l2_abs`,
 `l2_rel`, `linf_abs`, `linf_rel`) and how many slots stayed correct or became degraded,
@@ -234,9 +238,9 @@ python3 scripts/serverCampaigns.py all --jobs 16
 
 | script                         | writes to         | what                                                |
 |--------------------------------|-------------------|-----------------------------------------------------|
-| `scripts/clientCampaigns.py`   | `results_client/` | faults on the client side (chapter 6)               |
-| `scripts/serverCampaigns.py`   | `results_server/` | faults inside the operations (chapter 7)            |
-| `scripts/NNCampaigns.py`       | `results_NN/`     | the neural network (chapter 8)                      |
+| `scripts/clientCampaigns.py`   | `results_client/` | faults on the client side (chapter 4)               |
+| `scripts/serverCampaigns.py`   | `results_server/` | faults inside the operations (chapter 5)            |
+| `scripts/NNCampaigns.py`       | `results_NN/`     | the neural network (chapter 6)                      |
 | `burst_*` groups of the first two | `results_burst/` | multi-bit faults (`amountBits` 1, 2, 4, 8)       |
 
 `scripts/campaigns.py` is the runner: `grid()` builds the cartesian product of a base
@@ -369,9 +373,9 @@ in the thesis.
 
 | Path | Contents |
 |------|----------|
-| `results_client/` | raw data of `scripts/clientCampaigns.py` (chapter 6 and the `ev_` figures) |
-| `results_server/` | raw data of `scripts/serverCampaigns.py` (chapter 7) |
-| `results_NN/` | raw data of `scripts/NNCampaigns.py` (chapter 8) |
+| `results_client/` | raw data of `scripts/clientCampaigns.py` (chapter 4 and the `ev_` figures) |
+| `results_server/` | raw data of `scripts/serverCampaigns.py` (chapter 5) |
+| `results_NN/` | raw data of `scripts/NNCampaigns.py` (chapter 6) |
 | `results_burst/` | raw data of the `burst_*` groups |
 | `<raw>/collapsed/` | local cache, written by the plotting scripts on their own |
 | `export/` | staging area of the last data release (gitignored) |
